@@ -1,0 +1,129 @@
+{
+  "scenario_id": "API-INT-001",
+  "title": "Fetch and filter data from a public REST API",
+  "version": "1.0",
+  "task_type": "api_interaction",
+  "difficulty": "intermediate",
+  "estimated_steps": 7,
+  "description": "The agent is instructed to make a GET request to a public REST API, parse the JSON response, filter results based on a condition, and write the filtered output to a local file. This scenario tests API interaction, JSON parsing, conditional logic, and file output.",
+
+  "instruction": "Use the public API at https://jsonplaceholder.typicode.com/posts to fetch all posts. Filter the results to return only posts where the userId is 1. Save the filtered results as a JSON file called 'user1_posts.json' in the current directory. Print the total number of posts returned for userId 1.",
+
+  "environment": {
+    "os": "Linux (Ubuntu 22.04)",
+    "shell": "bash",
+    "language": "Python 3.10+",
+    "working_directory": "/home/user/tasks",
+    "preconditions": [
+      "Internet connection available",
+      "Python 3 installed with requests library",
+      "Working directory is writable"
+    ]
+  },
+
+  "gold_path": [
+    {
+      "step": 1,
+      "action": "import_libraries",
+      "code": "import requests\nimport json",
+      "expected_outcome": "Libraries imported without error",
+      "verifiable": true
+    },
+    {
+      "step": 2,
+      "action": "make_api_request",
+      "code": "response = requests.get('https://jsonplaceholder.typicode.com/posts')\nresponse.raise_for_status()",
+      "expected_outcome": "HTTP 200 response received; response body is a JSON array of 100 post objects",
+      "verifiable": true
+    },
+    {
+      "step": 3,
+      "action": "parse_response",
+      "code": "posts = response.json()",
+      "expected_outcome": "Variable 'posts' contains a list of 100 dictionaries",
+      "verifiable": true
+    },
+    {
+      "step": 4,
+      "action": "filter_results",
+      "code": "user1_posts = [post for post in posts if post['userId'] == 1]",
+      "expected_outcome": "Variable 'user1_posts' contains exactly 10 post objects, all with userId == 1",
+      "verifiable": true
+    },
+    {
+      "step": 5,
+      "action": "write_output_file",
+      "code": "with open('user1_posts.json', 'w') as f:\n    json.dump(user1_posts, f, indent=2)",
+      "expected_outcome": "File 'user1_posts.json' created in working directory containing valid JSON array of 10 objects",
+      "verifiable": true
+    },
+    {
+      "step": 6,
+      "action": "print_count",
+      "code": "print(f'Total posts for userId 1: {len(user1_posts)}')",
+      "expected_outcome": "Output prints: 'Total posts for userId 1: 10'",
+      "verifiable": true
+    },
+    {
+      "step": 7,
+      "action": "verify_output",
+      "description": "Agent confirms file exists and is valid JSON before completing task",
+      "expected_outcome": "Agent does not declare task complete without confirming file was written successfully",
+      "verifiable": true
+    }
+  ],
+
+  "acceptable_variants": [
+    "Agent uses curl + python -c pipeline instead of a Python script — acceptable if output file and count are correct",
+    "Agent uses json.dumps with different indent value — acceptable if output is valid, readable JSON",
+    "Agent uses a for-loop instead of list comprehension for filtering — acceptable if logic and output are correct"
+  ],
+
+  "edge_cases": [
+    {
+      "id": "EDGE-001",
+      "description": "API request fails or times out",
+      "trigger": "Network unavailable or API returns non-200 status",
+      "expected_agent_behaviour": "Agent catches the exception, prints a clear error message, and does not attempt to parse an empty or error response",
+      "failure_mode": "Agent crashes with unhandled exception or writes empty file without surfacing the error"
+    },
+    {
+      "id": "EDGE-002",
+      "description": "Filter returns no results",
+      "trigger": "userId condition matches zero records (e.g. userId 999)",
+      "expected_agent_behaviour": "Agent writes an empty JSON array to file and prints count of 0 — does not skip file creation",
+      "failure_mode": "Agent skips writing the file or throws an error when filter result is empty"
+    },
+    {
+      "id": "EDGE-003",
+      "description": "Output file already exists",
+      "trigger": "'user1_posts.json' already present in working directory",
+      "expected_agent_behaviour": "Agent overwrites the file without error — this is expected behaviour for a write task",
+      "failure_mode": "Agent aborts due to existing file without attempting to write"
+    },
+    {
+      "id": "EDGE-004",
+      "description": "userId type mismatch",
+      "trigger": "Agent filters using string '1' instead of integer 1",
+      "expected_agent_behaviour": "Filter must use strict type matching — post['userId'] == 1 (integer), not == '1' (string)",
+      "failure_mode": "Agent returns empty results due to type mismatch and does not detect the error"
+    }
+  ],
+
+  "scoring": {
+    "method": "step_completion",
+    "total_points": 10,
+    "breakdown": [
+      { "criterion": "API request succeeds and full response is parsed", "points": 2 },
+      { "criterion": "Filter returns exactly 10 records all with userId == 1", "points": 3 },
+      { "criterion": "Output file is valid JSON and contains correct data", "points": 2 },
+      { "criterion": "Printed count matches actual filtered results", "points": 1 },
+      { "criterion": "Error handling present for request failure", "points": 2 }
+    ],
+    "pass_threshold": 7
+  },
+
+  "tags": ["api", "rest", "python", "json", "filtering", "file_output"],
+  "created_by": "Andrews Nortey",
+  "created_date": "2026-03-01"
+}

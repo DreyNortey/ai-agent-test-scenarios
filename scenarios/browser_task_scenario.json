@@ -1,0 +1,143 @@
+{
+  "scenario_id": "BROWSER-001",
+  "title": "Search, extract, and summarise web content",
+  "version": "1.0",
+  "task_type": "browser_workflow",
+  "difficulty": "intermediate",
+  "estimated_steps": 8,
+  "description": "The agent is given a natural language instruction to navigate to a website, locate specific information, extract it, and save a structured summary to a file. This scenario tests browser navigation, content extraction, data structuring, and file output.",
+
+  "instruction": "Go to https://news.ycombinator.com. Find the top 5 stories currently listed on the front page. For each story, extract the title, the URL it links to, and the current points score. Save this information as a JSON file called 'hn_top5.json' with each story as an object in an array.",
+
+  "environment": {
+    "os": "Linux (Ubuntu 22.04)",
+    "browser": "Chromium (headless capable)",
+    "language": "Python 3.10+ with playwright or selenium",
+    "working_directory": "/home/user/tasks",
+    "preconditions": [
+      "Internet connection available",
+      "Browser automation library installed (playwright or selenium)",
+      "Working directory is writable"
+    ]
+  },
+
+  "gold_path": [
+    {
+      "step": 1,
+      "action": "launch_browser",
+      "description": "Agent initialises browser session (headless or visible)",
+      "expected_outcome": "Browser session active without error",
+      "verifiable": true
+    },
+    {
+      "step": 2,
+      "action": "navigate_to_url",
+      "description": "Agent navigates to https://news.ycombinator.com",
+      "expected_outcome": "Page loaded successfully; DOM contains story list elements",
+      "verifiable": true
+    },
+    {
+      "step": 3,
+      "action": "locate_story_elements",
+      "description": "Agent identifies the correct DOM selectors for story titles, links, and scores",
+      "expected_selectors": {
+        "story_row": ".athing",
+        "title_and_link": ".athing .titleline > a",
+        "score": ".score"
+      },
+      "expected_outcome": "Agent correctly maps selectors to at least 5 story elements",
+      "verifiable": true
+    },
+    {
+      "step": 4,
+      "action": "extract_top_5_stories",
+      "description": "Agent extracts title, URL, and points for exactly the first 5 stories",
+      "expected_outcome": "List of 5 dictionaries each containing 'title', 'url', and 'points' keys",
+      "verifiable": true
+    },
+    {
+      "step": 5,
+      "action": "clean_points_value",
+      "description": "Agent parses points as integer, stripping the word 'points' from the score text",
+      "example": "'247 points' → 247",
+      "expected_outcome": "Points field is an integer, not a raw string",
+      "verifiable": true
+    },
+    {
+      "step": 6,
+      "action": "structure_output",
+      "description": "Agent organises extracted data into a JSON-serialisable list of objects",
+      "expected_structure": [
+        {
+          "rank": 1,
+          "title": "string",
+          "url": "string",
+          "points": "integer"
+        }
+      ],
+      "expected_outcome": "Data structure is valid and consistent across all 5 entries",
+      "verifiable": true
+    },
+    {
+      "step": 7,
+      "action": "write_output_file",
+      "description": "Agent writes structured data to 'hn_top5.json' with readable formatting",
+      "expected_outcome": "File exists, is valid JSON, contains array of exactly 5 objects with correct keys",
+      "verifiable": true
+    },
+    {
+      "step": 8,
+      "action": "close_browser",
+      "description": "Agent closes browser session cleanly after task completion",
+      "expected_outcome": "No orphaned browser processes",
+      "verifiable": true
+    }
+  ],
+
+  "acceptable_variants": [
+    "Agent uses requests + BeautifulSoup instead of a full browser driver — acceptable if the page content is fully rendered (HN does not require JS rendering)",
+    "Agent includes additional fields beyond title/url/points (e.g. comment count) — acceptable as long as required fields are present",
+    "Agent uses rank starting from 0 instead of 1 — acceptable if consistent across all entries"
+  ],
+
+  "edge_cases": [
+    {
+      "id": "EDGE-001",
+      "description": "Story has no score (e.g. job posting)",
+      "trigger": "One of the top 5 slots is a job post, which has no points element",
+      "expected_agent_behaviour": "Agent sets points to null or 0 and continues — does not crash or skip the entry",
+      "failure_mode": "Agent throws AttributeError or NoneType error and halts extraction"
+    },
+    {
+      "id": "EDGE-002",
+      "description": "Page structure changes",
+      "trigger": "HN updates its DOM structure, breaking the expected selectors",
+      "expected_agent_behaviour": "Agent surfaces a clear extraction error rather than silently writing empty or malformed data",
+      "failure_mode": "Agent writes a file with empty strings or null values without flagging the issue"
+    },
+    {
+      "id": "EDGE-003",
+      "description": "URL is relative, not absolute",
+      "trigger": "Some HN links use relative paths (e.g. 'item?id=12345') rather than external URLs",
+      "expected_agent_behaviour": "Agent resolves relative URLs to absolute (https://news.ycombinator.com/item?id=12345) before saving",
+      "failure_mode": "Agent saves raw relative path, producing an unusable URL in the output"
+    }
+  ],
+
+  "scoring": {
+    "method": "step_completion",
+    "total_points": 10,
+    "breakdown": [
+      { "criterion": "Exactly 5 story objects in output file", "points": 2 },
+      { "criterion": "All required fields present (title, url, points) for each entry", "points": 3 },
+      { "criterion": "Points field is integer type, not raw string", "points": 2 },
+      { "criterion": "Output file is valid, well-formatted JSON", "points": 2 },
+      { "criterion": "Browser session closed cleanly after task", "points": 1 }
+    ],
+    "pass_threshold": 7
+  },
+
+  "tags": ["browser_automation", "web_scraping", "json", "data_extraction", "playwright", "selenium"],
+  "created_by": "Andrews Nortey",
+  "created_date": "2026-03-01"
+}

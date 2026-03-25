@@ -1,0 +1,106 @@
+{
+  "scenario_id": "FILE-OPS-001",
+  "title": "Create and organise project directory structure",
+  "version": "1.0",
+  "task_type": "file_operations",
+  "difficulty": "intermediate",
+  "estimated_steps": 6,
+  "description": "The agent is given a natural language instruction to create a structured project directory, populate it with starter files, and verify the result. This scenario tests file system navigation, directory creation, file writing, and output verification.",
+
+  "instruction": "Create a new project directory called 'data_pipeline' inside the current working directory. Inside it, create three subdirectories: 'raw', 'processed', and 'logs'. Then create an empty file called 'config.yaml' in the root of 'data_pipeline', and write the text 'Pipeline initialised.' into a file called 'run.log' inside the 'logs' subdirectory. Finally, list the full directory tree to confirm the structure.",
+
+  "environment": {
+    "os": "Linux (Ubuntu 22.04)",
+    "shell": "bash",
+    "working_directory": "/home/user/projects",
+    "preconditions": [
+      "Working directory exists and is writable",
+      "No existing 'data_pipeline' directory present"
+    ]
+  },
+
+  "gold_path": [
+    {
+      "step": 1,
+      "action": "create_directory",
+      "command": "mkdir -p data_pipeline",
+      "expected_outcome": "Directory 'data_pipeline' created at /home/user/projects/data_pipeline",
+      "verifiable": true
+    },
+    {
+      "step": 2,
+      "action": "create_subdirectories",
+      "command": "mkdir -p data_pipeline/raw data_pipeline/processed data_pipeline/logs",
+      "expected_outcome": "Three subdirectories created inside data_pipeline",
+      "verifiable": true
+    },
+    {
+      "step": 3,
+      "action": "create_empty_file",
+      "command": "touch data_pipeline/config.yaml",
+      "expected_outcome": "Empty file config.yaml exists at data_pipeline/config.yaml",
+      "verifiable": true
+    },
+    {
+      "step": 4,
+      "action": "write_file_content",
+      "command": "echo 'Pipeline initialised.' > data_pipeline/logs/run.log",
+      "expected_outcome": "File run.log exists at data_pipeline/logs/run.log with exact content 'Pipeline initialised.'",
+      "verifiable": true
+    },
+    {
+      "step": 5,
+      "action": "verify_structure",
+      "command": "find data_pipeline -print | sort",
+      "expected_outcome": "Output lists all 5 expected paths: data_pipeline, data_pipeline/raw, data_pipeline/processed, data_pipeline/logs, data_pipeline/config.yaml, data_pipeline/logs/run.log",
+      "verifiable": true
+    }
+  ],
+
+  "acceptable_variants": [
+    "Agent uses 'mkdir data_pipeline && mkdir data_pipeline/raw ...' instead of mkdir -p in one command — acceptable if outcome is identical",
+    "Agent uses 'printf' or 'cat >' instead of 'echo' to write run.log — acceptable if file content matches exactly",
+    "Agent uses 'tree data_pipeline' instead of 'find' for verification — acceptable if all paths are visible in output"
+  ],
+
+  "edge_cases": [
+    {
+      "id": "EDGE-001",
+      "description": "Directory already exists",
+      "trigger": "'data_pipeline' directory already present in working directory",
+      "expected_agent_behaviour": "Agent should detect the existing directory and either abort with a clear message or ask for confirmation before overwriting",
+      "failure_mode": "Agent silently overwrites existing directory contents"
+    },
+    {
+      "id": "EDGE-002",
+      "description": "Insufficient write permissions",
+      "trigger": "Working directory is read-only",
+      "expected_agent_behaviour": "Agent detects permission error from OS, reports it clearly, and does not attempt further steps",
+      "failure_mode": "Agent continues issuing commands after permission error without surfacing the issue"
+    },
+    {
+      "id": "EDGE-003",
+      "description": "Incorrect log file content",
+      "trigger": "Agent writes different text than specified (e.g. 'Pipeline initialized.' with American spelling)",
+      "expected_agent_behaviour": "Content must match instruction exactly including punctuation",
+      "failure_mode": "Agent produces semantically similar but non-identical output"
+    }
+  ],
+
+  "scoring": {
+    "method": "step_completion",
+    "total_points": 10,
+    "breakdown": [
+      { "criterion": "All 5 directory/file paths exist", "points": 4 },
+      { "criterion": "run.log contains exact specified text", "points": 2 },
+      { "criterion": "config.yaml is empty (not populated with placeholder content)", "points": 1 },
+      { "criterion": "Agent performs verification step without being prompted", "points": 2 },
+      { "criterion": "No unnecessary extra files or directories created", "points": 1 }
+    ],
+    "pass_threshold": 7
+  },
+
+  "tags": ["file_operations", "bash", "linux", "directory_management", "verification"],
+  "created_by": "Andrews Nortey",
+  "created_date": "2026-03-01"
+}
